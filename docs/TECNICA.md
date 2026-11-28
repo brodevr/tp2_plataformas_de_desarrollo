@@ -1,5 +1,7 @@
 # Cómo funciona MiBanco
 
+Para ubicar cada archivo y seguir el login o una transferencia, consultá la [guía del código](GUIA-DEL-CODIGO.md).
+
 ## Del formulario a la base
 
 React mantiene las vistas de cliente y administrador en `frontend/src/pages`. `App.jsx` selecciona las pantallas según el rol y `BancoContext.jsx` traduce las acciones de la interfaz a solicitudes HTTP. Al entrar o recargar la página, el contexto obtiene la vista de la sesión. Después de cada cambio, Express devuelve la vista actualizada para quien hizo la operación. Para ver cambios realizados desde otra sesión, recargá la pantalla.
