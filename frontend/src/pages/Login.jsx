@@ -24,21 +24,18 @@ export default function Login() {
     setSacudir((n) => n + 1);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (cargando) return;
     if (!email.trim() || !password) return fallar("Completá todos los campos");
 
     setError("");
     setCargando(true);
-    // pequeña espera para simular la verificación
-    setTimeout(() => {
-      const r = login(email, password);
-      if (!r.ok) {
-        setCargando(false);
-        fallar(r.error);
-      }
-    }, 600);
+    const r = await login(email, password);
+    if (!r.ok) {
+      setCargando(false);
+      fallar(r.error);
+    }
   };
 
   const usarDemo = (d) => {

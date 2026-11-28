@@ -12,10 +12,11 @@ export default function Configuracion({ avisar }) {
   const valor = parseFloat(limite);
   const cambio = !isNaN(valor) && valor > 0 && valor !== config.limiteRevision;
 
-  const guardar = (e) => {
+  const guardar = async (e) => {
     e.preventDefault();
     if (isNaN(valor) || valor <= 0) return avisar("Ingresá un límite válido", "error");
-    guardarConfig({ limiteRevision: valor });
+    const r = await guardarConfig({ limiteRevision: valor });
+    if (!r.ok) return avisar(r.error, "error");
     avisar(`Nuevo límite: $ ${formatearMonto(valor)}`);
   };
 

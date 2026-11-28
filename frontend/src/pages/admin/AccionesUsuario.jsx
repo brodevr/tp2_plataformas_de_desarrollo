@@ -26,9 +26,9 @@ export default function AccionesUsuario({ avisar, onEliminado, children }) {
     clave: (usuario) => setModal({ tipo: "clave", usuario }),
   };
 
-  const guardar = (datos) => {
+  const guardar = async (datos) => {
     const u = modal.usuario;
-    const r = u ? editarUsuario(u.id, datos) : crearUsuario(datos);
+    const r = u ? await editarUsuario(u.id, datos) : await crearUsuario(datos);
     if (r.ok) {
       avisar(u ? "Cambios guardados" : `Usuario ${datos.nombre.trim()} creado`);
       cerrar();
@@ -36,15 +36,15 @@ export default function AccionesUsuario({ avisar, onEliminado, children }) {
     return r;
   };
 
-  const confirmarBloqueo = () => {
-    const r = cambiarBloqueo(modal.usuario.id, motivo);
+  const confirmarBloqueo = async () => {
+    const r = await cambiarBloqueo(modal.usuario.id, motivo);
     if (!r.ok) avisar(r.error, "error");
     else avisar(r.bloqueado ? `${modal.usuario.nombre} fue bloqueado` : `${modal.usuario.nombre} fue desbloqueado`);
     cerrar();
   };
 
-  const confirmarEliminar = () => {
-    const r = eliminarUsuario(modal.usuario.id);
+  const confirmarEliminar = async () => {
+    const r = await eliminarUsuario(modal.usuario.id);
     if (!r.ok) avisar(r.error, "error");
     else {
       avisar(`${modal.usuario.nombre} fue eliminado`);
@@ -53,8 +53,9 @@ export default function AccionesUsuario({ avisar, onEliminado, children }) {
     cerrar();
   };
 
-  const confirmarClave = () => {
-    const clave = restablecerClave(modal.usuario.id);
+  const confirmarClave = async () => {
+    const { ok, clave, error } = await restablecerClave(modal.usuario.id);
+    if (!ok) return avisar(error, "error");
     setModal({ tipo: "claveLista", usuario: modal.usuario, clave });
   };
 
