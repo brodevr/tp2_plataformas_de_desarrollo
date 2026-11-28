@@ -34,9 +34,9 @@ export default function UsuarioDetalle({ usuarioId, irA, avisar }) {
   const esCliente = u.rol === "cliente";
   const propio = u.id === sesion.id;
 
-  const aplicarAjuste = (e) => {
+  const aplicarAjuste = async (e) => {
     e.preventDefault();
-    const r = ajustarSaldo(u.id, tipo, parseFloat(monto), motivo);
+    const r = await ajustarSaldo(u.id, tipo, parseFloat(monto), motivo);
     if (!r.ok) return avisar(r.error, "error");
     avisar(`${tipo === "credito" ? "Acreditados" : "Debitados"} $ ${formatearMonto(parseFloat(monto))}`);
     setMonto("");

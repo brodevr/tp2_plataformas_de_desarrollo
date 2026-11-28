@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../components/Icon";
+import { buscarCuenta } from "../../context/api";
 import { useBanco } from "../../context/BancoContext";
 import { formatearMonto, iniciales, normalizar } from "../../utils";
 
 const RAPIDOS = [1000, 5000, 10000, 25000];
 
 export default function Transferir({ avisar, onHecho }) {
-  const { sesion, config, buscarCuenta, transferir } = useBanco();
+  const { sesion, config, transferir } = useBanco();
   const [destino, setDestino] = useState("");
   const [monto, setMonto] = useState("");
 
@@ -16,15 +17,27 @@ export default function Transferir({ avisar, onHecho }) {
   const excede = montoValido && valor > saldo;
   const enRevision = montoValido && !excede && valor > config.limiteRevision;
 
-  const cuenta = buscarCuenta(destino);
+  const [consulta, setConsulta] = useState(null);
+  useEffect(() => {
+    let activa = true;
+    const timer = setTimeout(async () => {
+      if (!destino.trim()) return;
+      try {
+        const cuenta = await buscarCuenta(destino);
+        if (activa) setConsulta({ destino, cuenta });
+      } catch { if (activa) setConsulta({ destino, error: true }); }
+    }, 200);
+    return () => { activa = false; clearTimeout(timer); };
+  }, [destino]);
+  const cuenta = consulta?.destino === destino ? consulta.cuenta : null;
   const propia = cuenta?.id === sesion.id;
 
-  const confirmar = () => {
+  const confirmar = async () => {
     if (!destino.trim()) return avisar("Ingresá un destinatario", "error");
     if (!montoValido) return avisar("Ingresá un monto válido", "error");
     if (excede) return avisar("Saldo insuficiente", "error");
 
-    const r = transferir(destino, valor);
+    const r = await transferir(destino, valor);
     if (!r.ok) return avisar(r.error, "error");
     onHecho(r);
   };
@@ -47,7 +60,7 @@ export default function Transferir({ avisar, onHecho }) {
                 ? "Esta cuenta no puede recibir transferencias"
                 : cuenta
                   ? `✓ ${cuenta.nombre} · Cliente MiBanco`
-                  : "Cuenta de otro banco"}
+                  : consulta?.destino !== destino ? "Consultando destinatario…" : consulta.error ? "No se pudo consultar" : "Cuenta de otro banco"}
           </p>
         )}
 

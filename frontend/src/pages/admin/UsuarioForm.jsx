@@ -31,9 +31,9 @@ export default function UsuarioForm({ usuario, esPropio = false, onGuardar, onCe
     setError("");
   };
 
-  const guardar = (e) => {
+  const guardar = async (e) => {
     e.preventDefault();
-    const r = onGuardar({ ...datos, saldo: datos.saldo === "" ? 0 : parseFloat(datos.saldo) });
+    const r = await onGuardar({ ...datos, saldo: datos.saldo === "" ? 0 : parseFloat(datos.saldo) });
     if (!r.ok) setError(r.error);
   };
 

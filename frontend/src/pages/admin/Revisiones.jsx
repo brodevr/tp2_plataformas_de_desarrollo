@@ -11,8 +11,9 @@ export default function Revisiones({ irA, avisar }) {
     .sort((a, b) => b.revisadoTs - a.revisadoTs)
     .slice(0, 6);
 
-  const resolver = (p, aprobar) => {
-    resolverTransferencia(p.usuario.id, p.id, aprobar);
+  const resolver = async (p, aprobar) => {
+    const r = await resolverTransferencia(p.usuario.id, p.id, aprobar);
+    if (!r.ok) return avisar(r.error, "error");
     avisar(
       aprobar
         ? `Transferencia de ${p.usuario.nombre} aprobada`

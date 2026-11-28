@@ -1,0 +1,1089 @@
+{
+  "info": {
+    "name": "MiBanco · integración local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3001/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Recurso privado",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/sesion"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Ingresar como administrador",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@demo.com\",\n  \"password\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('tag', 'p'+Date.now().toString(36));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('admin', respuestaBanco.token);",
+              "pm.collectionVariables.set('limite', respuestaBanco.vista.config.limiteRevision);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear cliente origen",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Prueba origen\",\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"alias\": \"origen{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 1000,\n  \"password\": \"Demo1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('origen', respuestaBanco.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Crear cliente destino",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Prueba destino\",\n  \"email\": \"destino{{tag}}@demo.test\",\n  \"alias\": \"destino{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 0,\n  \"password\": \"Demo1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('destino', respuestaBanco.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ingresar como cliente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"password\": \"Demo1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('cliente', respuestaBanco.token);",
+              "pm.test('Vista privada', () => pm.expect(respuestaBanco.vista.usuarios.length === 1 && !(\"password\" in respuestaBanco.vista.sesion)).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cliente sin permiso administrativo",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"limiteRevision\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar cuenta propia",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/cuentas/mia"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Saldo inicial', () => pm.expect(respuestaBanco.saldo === 1000).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buscar por alias",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/destinatarios?q=destino{{tag}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Destinatario correcto', () => pm.expect(respuestaBanco.cuenta.id === pm.collectionVariables.get('destino')).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Configurar límite para la prueba",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"limiteRevision\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transferencia inmediata",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/transferencias",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destino\": \"destino{{tag}}\",\n  \"monto\": 20\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Débito inmediato', () => pm.expect(respuestaBanco.pendiente === false && respuestaBanco.vista.sesion.saldo === 980).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enviar a revisión para rechazar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/transferencias",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destino\": \"destino{{tag}}\",\n  \"monto\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('mov', respuestaBanco.movId);",
+              "pm.test('Fondos retenidos', () => pm.expect(respuestaBanco.pendiente && respuestaBanco.vista.sesion.saldo === 880).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revisión · rechazar",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/revisiones/{{mov}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"aprobar\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Saldo de origen', () => pm.expect(respuestaBanco.vista.usuarios.find(u=>u.id===pm.collectionVariables.get('origen')).saldo === 980).to.equal(true));",
+              "pm.test('Saldo de destino', () => pm.expect(respuestaBanco.vista.usuarios.find(u=>u.id===pm.collectionVariables.get('destino')).saldo === 20).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Segunda revisión denegada",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/revisiones/{{mov}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"aprobar\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enviar a revisión para aprobar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/transferencias",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destino\": \"destino{{tag}}\",\n  \"monto\": 100\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.collectionVariables.set('mov', respuestaBanco.movId);",
+              "pm.test('Fondos retenidos', () => pm.expect(respuestaBanco.pendiente && respuestaBanco.vista.sesion.saldo === 880).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Revisión · aprobar",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/revisiones/{{mov}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"aprobar\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Saldo de origen', () => pm.expect(respuestaBanco.vista.usuarios.find(u=>u.id===pm.collectionVariables.get('origen')).saldo === 880).to.equal(true));",
+              "pm.test('Saldo de destino', () => pm.expect(respuestaBanco.vista.usuarios.find(u=>u.id===pm.collectionVariables.get('destino')).saldo === 120).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Segunda revisión denegada",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/revisiones/{{mov}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"aprobar\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Saldo insuficiente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/transferencias",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destino\": \"destino{{tag}}\",\n  \"monto\": 9999\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Monto inválido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/transferencias",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destino\": \"destino{{tag}}\",\n  \"monto\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Editar nombre",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Cliente editado\",\n  \"rol\": \"cliente\",\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"alias\": \"origen{{tag}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bloquear cliente",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}/bloqueo",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bloqueado\": true,\n  \"motivo\": \"Prueba\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sesión revocada",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cliente}}"
+          }
+        ],
+        "url": "{{baseUrl}}/cuentas/mia"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Desbloquear",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}/bloqueo",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bloqueado\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restablecer clave",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}/clave"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();",
+              "pm.test('Clave temporal emitida', () => pm.expect(respuestaBanco.clave.length >= 12).to.equal(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajustar saldo de origen",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}/ajustes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"debito\",\n  \"monto\": 880,\n  \"motivo\": \"Cierre de la prueba\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eliminar origen",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{origen}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ajustar saldo de destino",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{destino}}/ajustes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"debito\",\n  \"monto\": 120,\n  \"motivo\": \"Cierre de la prueba\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eliminar destino",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/usuarios/{{destino}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restaurar límite original",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/config",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"limiteRevision\": {{limite}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar sesión",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirmar cierre",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{admin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/sesion"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "const respuestaBanco = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
+

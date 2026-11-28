@@ -1,4 +1,3 @@
-// Datos iniciales hardcodeados (no hay backend).
 // Las fechas se calculan relativas a "hoy" para que la demo siempre se vea actual.
 
 const hace = (dias, h, m) => {
@@ -167,11 +166,8 @@ export function crearSeed() {
   ];
 
   return {
-    // huella de los usuarios iniciales: si cambian acá, la app descarta los datos guardados
-    firma: JSON.stringify(usuarios.map((u) => [u.id, u.nombre, u.email, u.password, u.rol, u.estado])),
     usuarios,
     auditoria,
     config: { limiteRevision: 150000 },
-    sesionId: null,
   };
 }

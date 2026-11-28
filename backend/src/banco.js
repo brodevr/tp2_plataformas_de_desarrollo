@@ -1,25 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { CLIENTE_BASE, crearSeed } from "../data/seed";
-import { formatearMonto, generarCbu, generarClave, normalizar, uid } from "../utils";
-
-// "Base de datos" del banco: vive en memoria y se guarda en localStorage.
-// Todas las pantallas leen y modifican la información a través de este contexto.
-
-const CLAVE = "mibanco-db-v1";
-const BancoContext = createContext(null);
-
-function cargar() {
-  const semilla = crearSeed();
-  try {
-    const guardado = JSON.parse(localStorage.getItem(CLAVE));
-    // Si se editaron los usuarios en seed.js, la firma cambia y se descartan los datos guardados
-    if (guardado?.usuarios?.length && guardado.firma === semilla.firma) return guardado;
-  } catch {
-    // datos corruptos o storage bloqueado: arrancamos con la semilla
-  }
-  return semilla;
-}
-
+import bcrypt from "bcryptjs";
+import { randomUUID as uid, randomBytes, randomInt } from "node:crypto";
+import { CLIENTE_BASE } from "../seed.js";
+const generarClave = () => randomBytes(12).toString("base64url");
+const generarCbu = () => "0000003" + Array.from({length:15}, () => randomInt(10)).join("");
+const normalizar = (s = "") => s.trim().toLowerCase();
+const formatearMonto = n => n.toLocaleString("es-AR");
+const dinero = n => Number(n.toFixed(2));
 const $ = (n) => `$ ${formatearMonto(n)}`;
 
 const registrar = (estado, actor, accion, detalle, tipo) => ({
@@ -35,7 +21,7 @@ const conUsuario = (estado, id, fn) => ({
 const acreditar = (estado, id, deNombre, monto, ts) =>
   conUsuario(estado, id, (u) => ({
     ...u,
-    saldo: u.saldo + monto,
+    saldo: dinero(u.saldo + monto),
     movimientos: [
       { id: uid(), ts, titulo: `Transferencia de ${deNombre}`, monto, estado: "aprobado" },
       ...u.movimientos,
@@ -45,61 +31,15 @@ const acreditar = (estado, id, deNombre, monto, ts) =>
 const agregarContacto = (contactos = [], nuevo) =>
   [nuevo, ...contactos.filter((c) => c.alias !== nuevo.alias)].slice(0, 6);
 
-export function BancoProvider({ children }) {
-  const [estado, setEstado] = useState(cargar);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CLAVE, JSON.stringify(estado));
-    } catch {
-      // sin persistencia: la app sigue funcionando en memoria
-    }
-  }, [estado]);
-
-  const { usuarios, auditoria, config } = estado;
-  const sesion = usuarios.find((u) => u.id === estado.sesionId) ?? null;
-  const actor = sesion?.nombre ?? "Sistema";
-
+export function operaciones(estado, sesion) {
+  const {usuarios, config} = estado;
+  const actor = sesion.nombre;
+  const setEstado = nuevo => Object.assign(estado, nuevo);
   const buscarCuenta = (texto) => {
     const t = normalizar(texto);
     if (!t) return null;
     return usuarios.find((u) => u.rol === "cliente" && (u.alias === t || u.cbu === t)) ?? null;
   };
-
-  const pendientes = usuarios
-    .flatMap((u) =>
-      (u.movimientos ?? []).filter((m) => m.estado === "pendiente").map((m) => ({ ...m, usuario: u }))
-    )
-    .sort((a, b) => a.ts - b.ts);
-
-  // ---------- Sesión ----------
-
-  const login = (email, password) => {
-    const u = usuarios.find((x) => x.email === normalizar(email));
-    if (!u || u.password !== password) return { ok: false, error: "Correo o contraseña incorrectos" };
-
-    if (u.estado === "bloqueado") {
-      setEstado(registrar(estado, u.nombre, "Acceso denegado", "Cuenta bloqueada", "acceso"));
-      return { ok: false, error: "Tu cuenta está bloqueada. Comunicate con tu sucursal." };
-    }
-
-    let nuevo = conUsuario(estado, u.id, (x) => ({ ...x, ultimoAcceso: Date.now() }));
-    nuevo = registrar(
-      { ...nuevo, sesionId: u.id },
-      u.nombre,
-      "Inicio de sesión",
-      u.rol === "admin" ? "Panel de administración" : "Home banking",
-      "acceso"
-    );
-    setEstado(nuevo);
-    return { ok: true };
-  };
-
-  const logout = () => {
-    setEstado(registrar({ ...estado, sesionId: null }, actor, "Cierre de sesión", "", "acceso"));
-  };
-
-  // ---------- Operaciones del cliente ----------
 
   const transferir = (destinoTexto, monto) => {
     const origen = sesion;
@@ -116,7 +56,7 @@ export function BancoProvider({ children }) {
 
     let nuevo = conUsuario(estado, origen.id, (u) => ({
       ...u,
-      saldo: u.saldo - monto,
+      saldo: dinero(u.saldo - monto),
       movimientos: [
         {
           id: movId,
@@ -177,7 +117,7 @@ export function BancoProvider({ children }) {
       id: uid(),
       nombre: datos.nombre.trim(),
       email: normalizar(datos.email),
-      password: datos.password,
+      password: bcrypt.hashSync(datos.password, 10),
       rol: datos.rol,
       estado: "activo",
       alta: ahora,
@@ -222,7 +162,7 @@ export function BancoProvider({ children }) {
       nombre: datos.nombre.trim(),
       email: normalizar(datos.email),
       rol: datos.rol,
-      ...(datos.password ? { password: datos.password } : {}),
+      ...(datos.password ? { password: bcrypt.hashSync(datos.password, 10) } : {}),
     };
     if (datos.rol === "cliente") {
       Object.assign(cambios, {
@@ -287,7 +227,7 @@ export function BancoProvider({ children }) {
     const clave = generarClave();
     setEstado(
       registrar(
-        conUsuario(estado, id, (x) => ({ ...x, password: clave })),
+        conUsuario(estado, id, (x) => ({ ...x, password: bcrypt.hashSync(clave, 10) })),
         actor,
         "Generó una contraseña temporal",
         u.nombre,
@@ -307,7 +247,7 @@ export function BancoProvider({ children }) {
       registrar(
         conUsuario(estado, id, (x) => ({
           ...x,
-          saldo: x.saldo + valor,
+          saldo: dinero(x.saldo + valor),
           movimientos: [
             { id: uid(), ts: Date.now(), titulo: motivo, monto: valor, estado: "aprobado", ajuste: true },
             ...x.movimientos,
@@ -325,13 +265,13 @@ export function BancoProvider({ children }) {
   const resolverTransferencia = (usuarioId, movId, aprobar) => {
     const u = usuarios.find((x) => x.id === usuarioId);
     const m = u?.movimientos.find((x) => x.id === movId);
-    if (!m || m.estado !== "pendiente") return;
+    if (!m || m.estado !== "pendiente") return { ok: false, error: "La operación ya fue resuelta o no existe" };
 
     const ahora = Date.now();
     let nuevo = conUsuario(estado, usuarioId, (x) => ({
       ...x,
       // si se rechaza, se devuelve el dinero retenido (m.monto es negativo)
-      saldo: aprobar ? x.saldo : x.saldo - m.monto,
+      saldo: aprobar ? x.saldo : dinero(x.saldo - m.monto),
       movimientos: x.movimientos.map((y) =>
         y.id === movId
           ? { ...y, estado: aprobar ? "aprobado" : "rechazado", revisadoPor: actor, revisadoTs: ahora }
@@ -363,28 +303,6 @@ export function BancoProvider({ children }) {
     );
   };
 
-  const valor = {
-    usuarios,
-    auditoria,
-    config,
-    sesion,
-    pendientes,
-    buscarCuenta,
-    login,
-    logout,
-    transferir,
-    crearUsuario,
-    editarUsuario,
-    cambiarBloqueo,
-    eliminarUsuario,
-    restablecerClave,
-    ajustarSaldo,
-    resolverTransferencia,
-    guardarConfig,
-  };
-
-  return <BancoContext.Provider value={valor}>{children}</BancoContext.Provider>;
+  return {transferir, crearUsuario, editarUsuario, cambiarBloqueo, eliminarUsuario, restablecerClave, ajustarSaldo, resolverTransferencia, guardarConfig};
 }
-
-// eslint-disable-next-line react/only-export-components
-export const useBanco = () => useContext(BancoContext);
+export { registrar };
