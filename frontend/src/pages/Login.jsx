@@ -4,11 +4,6 @@ import fondoChico from "../assets/login-fondo-800.webp";
 import Icon from "../components/Icon";
 import { useBanco } from "../context/BancoContext";
 
-const DEMOS = [
-  { texto: "Cliente demo Carlos", email: "carlos@demo.com", password: "abcdef" },
-  { texto: "Cliente demo Martina", email: "martina@demo.com", password: "123456" },
-  { texto: "Administrador demo", email: "admin@demo.com", password: "123456" },
-];
 
 export default function Login() {
   const { login } = useBanco();
@@ -38,11 +33,6 @@ export default function Login() {
     }
   };
 
-  const usarDemo = (d) => {
-    setEmail(d.email);
-    setPassword(d.password);
-    setError("");
-  };
 
   return (
     <div className="lg-page">
@@ -97,14 +87,6 @@ export default function Login() {
             {cargando ? <span className="lg-spinner" /> : "Entrar"}
           </button>
 
-          <div className="lg-demos">
-            <span>Probar como</span>
-            {DEMOS.map((d) => (
-              <button key={d.email} type="button" onClick={() => usarDemo(d)}>
-                {d.texto}
-              </button>
-            ))}
-          </div>
         </form>
       </main>
     </div>

@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomUUID as uid, randomBytes, randomInt } from "node:crypto";
-import { CLIENTE_BASE } from "../seed.js";
+const CLIENTE_BASE = {saldo:0, dolares:0, reservas:0, inversiones:0, movimientos:[], contactos:[]};
 const generarClave = () => randomBytes(12).toString("base64url");
 const generarCbu = () => "0000003" + Array.from({length:15}, () => randomInt(10)).join("");
 const normalizar = (s = "") => s.trim().toLowerCase();

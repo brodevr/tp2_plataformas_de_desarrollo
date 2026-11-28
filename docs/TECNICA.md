@@ -6,11 +6,29 @@ Para ubicar cada archivo y seguir el login o una transferencia, consultá la [gu
 
 React mantiene las vistas de cliente y administrador en `frontend/src/pages`. `App.jsx` selecciona las pantallas según el rol y `BancoContext.jsx` traduce las acciones de la interfaz a solicitudes HTTP. Al entrar o recargar la página, el contexto obtiene la vista de la sesión. Después de cada cambio, Express devuelve la vista actualizada para quien hizo la operación. Para ver cambios realizados desde otra sesión, recargá la pantalla.
 
-`backend/app.js` inicia Express en la interfaz local, configura JSON y monta `/api`. En `src/api.js` se definen los métodos HTTP, las validaciones y los permisos. `src/banco.js` concentra reglas de negocio como transferencias, ajustes y revisiones. `src/db.js` gestiona el pool de mysql2, las transacciones y el arranque con `seed.js`.
+`backend/app.js` inicia Express en la interfaz local, configura JSON y monta `/api`. En `src/api.js` se definen los métodos HTTP, las validaciones y los permisos. `src/banco.js` concentra reglas de negocio como transferencias, ajustes y revisiones. `src/db.js` gestiona el pool de mysql2, las transacciones y la inicialización relacional.
 
 ## Persistencia y transacciones
 
-La tabla InnoDB `banco` guarda el estado del simulador como un documento JSON en la columna `datos` de la fila 1. Contiene usuarios, sus movimientos y contactos, parámetros y los últimos 300 registros de auditoría. Los datos iniciales del TP se insertan una sola vez. El navegador guarda el token en sessionStorage y mantiene en memoria los datos necesarios para mostrar las pantallas.
+El esquema está en `backend/src/schema.sql`. Todas las tablas usan InnoDB.
+
+| Tabla | Contenido y relación |
+|---|---|
+| usuarios | Identidad, rol, hash de contraseña, bloqueo y fechas de cada usuario. |
+| cuentas | Una cuenta por titular, con alias y CBU únicos y saldos DECIMAL. usuarioId referencia usuarios.id. |
+| movimientos | Egresos, ingresos, ajustes y revisiones. usuarioId identifica la cuenta titular y destinoId permite reconocer destinos internos históricos. |
+| contactos | Destinatarios frecuentes por cuenta. El par usuarioId y alias identifica cada contacto. |
+| sesiones | Identificador del token activo y vencimiento por usuario. |
+| auditoria | Historial de eventos con actor, tipo, detalle y fecha. |
+| configuracion | Límite de revisión vigente. La API bloquea esta fila al escribir. |
+
+La primera ejecución migra el documento de la tabla anterior `banco` en una transacción. Las ejecuciones posteriores usan las tablas nuevas. El respaldo refleja el momento de la migración. La API reconstruye la vista desde las relaciones y escribe las filas que cambiaron. Para consultar saldos desde phpMyAdmin:
+
+```sql
+SELECT u.nombre, c.alias, c.saldo
+FROM usuarios u JOIN cuentas c ON c.usuarioId = u.id
+ORDER BY u.nombre;
+```
 
 Una escritura lee con `SELECT … FOR UPDATE` dentro de una transacción. El cambio de saldo, el movimiento, la revisión y la entrada de auditoría se confirman juntos. Un error revierte la operación. Este modelo serializa las escrituras de todo el banco y es adecuado para la escala de la demo. Los importes HTTP se expresan en pesos, con hasta dos decimales.
 

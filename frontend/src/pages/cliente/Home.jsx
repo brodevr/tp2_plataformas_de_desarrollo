@@ -14,8 +14,8 @@ export default function Home({ irA, resaltarId }) {
   const tabs = [
     { id: "pesos", texto: "Pesos", moneda: "$", valor: sesion.saldo, nota: `Cuenta principal ···· ${sesion.cbu.slice(-4)}` },
     { id: "dolares", texto: "Dólares", moneda: "US$", valor: sesion.dolares, nota: "Caja de ahorro en dólares" },
-    { id: "reservas", texto: "Reservas", moneda: "$", valor: sesion.reservas, nota: "Rinde 21,4% anual" },
-    { id: "inversiones", texto: "Inversiones", moneda: "$", valor: sesion.inversiones, nota: "Rinde 24,1% anual" },
+    { id: "reservas", texto: "Reservas", moneda: "$", valor: sesion.reservas, nota: "Saldo en reservas" },
+    { id: "inversiones", texto: "Inversiones", moneda: "$", valor: sesion.inversiones, nota: "Saldo en inversiones" },
   ];
   const actual = tabs.find((t) => t.id === tab);
   const valor = useCountUp(actual.valor);

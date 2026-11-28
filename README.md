@@ -9,7 +9,7 @@ Usá Node.js 24, npm y un servidor local MySQL o MariaDB con InnoDB. En XAMPP in
 ```sql
 CREATE DATABASE mibanco CHARACTER SET utf8mb4;
 CREATE USER 'mibanco'@'127.0.0.1' IDENTIFIED BY 'CAMBIAR_ESTA_CLAVE';
-GRANT SELECT, INSERT, UPDATE, CREATE ON mibanco.* TO 'mibanco'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON mibanco.* TO 'mibanco'@'127.0.0.1';
 ```
 
 ## Iniciar en Windows
@@ -19,11 +19,11 @@ Desde la raíz del repositorio, en una terminal PowerShell:
 ```powershell
 cd backend
 npm.cmd ci
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-En `.env`, colocá el resultado del último comando en `JWT_SECRET` y completá `DB_PASSWORD` con la clave elegida en SQL. Verificá host, puerto, usuario y base. Si ya tenés un archivo configurado, conservá sus valores. Iniciá la API con `npm.cmd start`. En el primer arranque crea la tabla y carga las cuentas de demostración. Los siguientes arranques recuperan los datos guardados.
+En `.env`, colocá el resultado del último comando en `JWT_SECRET` y completá `DB_PASSWORD` con la clave elegida en SQL. Verificá host, puerto, usuario y base. Si ya tenés un archivo configurado, conservá sus valores. Iniciá la API con `npm.cmd start`. Si la base es nueva, completá también ADMIN_NOMBRE, ADMIN_EMAIL, ADMIN_PASSWORD y LIMITE_REVISION en .env antes de iniciar. Express crea siete tablas y un único administrador. Si existe la tabla anterior banco con datos, importa esos registros con sus claves y saldos y conserva la tabla como respaldo. Detené la API anterior antes de migrar. Si el usuario SQL se creó con la guía anterior, ejecutá el GRANT actualizado antes del arranque.
 
 En una segunda terminal desde la raíz:
 
@@ -35,32 +35,10 @@ npm.cmd run dev
 
 Abrí la dirección que muestra Vite, normalmente http://localhost:5173. El frontend envía las solicitudes a `/api` y Vite las reenvía a Express en el puerto 3001. Si cambiás ese puerto, actualizá también el proxy de Vite y la variable de Postman. Para una compilación estática ejecutá `npm.cmd run build` en frontend. Al servir los archivos de dist, configurá un proxy para `/api` hacia Express.
 
-| Perfil de demo | Correo | Contraseña |
-|---|---|---|
-| Administrador | admin@demo.com | 123456 |
-| Carlos | carlos@demo.com | abcdef |
-| Martina | martina@demo.com | 123456 |
+## Cargar datos de prueba y recorrer el sistema
 
-Las credenciales de demostración son públicas. Usá esta configuración con datos ficticios en localhost.
+Desde backend ejecutá `npm.cmd run datos:prueba`. El lote local crea dos clientes identificables por sus alias `test.origen.local` y `test.destino.local`, dos depósitos iniciales y una transferencia de 100 pesos. Se aplica el límite de revisión de la base. Repetir el mismo lote conserva sus registros. Para otro lote usá, por ejemplo, `npm.cmd run datos:prueba -- clase`.
 
-## Recorrido desde la pantalla
+Entrá con tu administrador y abrí Usuarios. Para iniciar sesión con uno de esos clientes, generá su clave temporal desde su ficha. Consultá sus movimientos, transferí al alias del otro cliente y comprobá el saldo o la revisión pendiente. La colección de Postman usa credenciales que configurás localmente.
 
-1. Entrá como Carlos. Consultá saldo, movimientos, alias y CBU.
-2. Transferí 100 a `martina.rios`. Cerrá sesión e ingresá como Martina para ver la acreditación.
-3. Con Carlos, enviá un importe superior al límite e inferior a su saldo. El límite inicial es 150000. Verificá la retención.
-4. Como administrador, abrí Revisiones y rechazá la transferencia de Carlos. Consultá Auditoría. Volvé a entrar como Carlos y verificá la devolución del importe.
-5. En Administración también podés crear un cliente, ajustar saldo, editarlo y bloquearlo. Comprobá el bloqueo intentando ingresar con su correo.
-
-[Guía del código, archivo por archivo](docs/GUIA-DEL-CODIGO.md) · [Arquitectura y contrato HTTP](docs/TECNICA.md) · [Guía de Postman](docs/POSTMAN.md) · [Colección importable](docs/MiBanco.postman_collection.json)
-
-## Subir la rama
-
-Desde la raíz, comprobá la rama y el destino antes del push.
-
-```powershell
-git status -sb
-git remote -v
-git push -u origin backend-express
-```
-
-En GitHub abrí el pull request desde esa rama hacia `main`.
+[Guía del código](docs/GUIA-DEL-CODIGO.md) · [Tablas y API](docs/TECNICA.md) · [Guía de Postman](docs/POSTMAN.md) · [Colección](docs/MiBanco.postman_collection.json)

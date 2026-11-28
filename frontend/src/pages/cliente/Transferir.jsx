@@ -4,7 +4,6 @@ import { buscarCuenta } from "../../context/api";
 import { useBanco } from "../../context/BancoContext";
 import { formatearMonto, iniciales, normalizar } from "../../utils";
 
-const RAPIDOS = [1000, 5000, 10000, 25000];
 
 export default function Transferir({ avisar, onHecho }) {
   const { sesion, config, transferir } = useBanco();
@@ -74,11 +73,6 @@ export default function Transferir({ avisar, onHecho }) {
           onChange={(e) => setMonto(e.target.value)}
         />
         <div className="hb-rapidos">
-          {RAPIDOS.map((r) => (
-            <button key={r} type="button" onClick={() => setMonto(String(r))}>
-              $ {r.toLocaleString("es-AR")}
-            </button>
-          ))}
           <button type="button" onClick={() => setMonto(String(saldo))}>
             Todo
           </button>

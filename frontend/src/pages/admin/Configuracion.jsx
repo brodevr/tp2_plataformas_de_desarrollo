@@ -3,7 +3,6 @@ import Icon from "../../components/Icon";
 import { useBanco } from "../../context/BancoContext";
 import { formatearMonto } from "../../utils";
 
-const SUGERIDOS = [50000, 150000, 500000];
 
 export default function Configuracion({ avisar }) {
   const { config, guardarConfig } = useBanco();
@@ -39,13 +38,6 @@ export default function Configuracion({ avisar }) {
             <button className="btn btn-navy hb-btn-chico" type="submit" disabled={!cambio}>
               Guardar
             </button>
-          </div>
-          <div className="hb-rapidos">
-            {SUGERIDOS.map((s) => (
-              <button key={s} type="button" onClick={() => setLimite(String(s))}>
-                $ {s.toLocaleString("es-AR")}
-              </button>
-            ))}
           </div>
         </div>
       </form>

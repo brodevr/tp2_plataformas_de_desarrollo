@@ -7,6 +7,14 @@
     {
       "key": "baseUrl",
       "value": "http://127.0.0.1:3001/api"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
     }
   ],
   "item": [
@@ -48,7 +56,7 @@
         "url": "{{baseUrl}}/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"admin@demo.com\",\n  \"password\": \"123456\"\n}",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -62,7 +70,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.collectionVariables.set('tag', 'p'+Date.now().toString(36));"
+              "pm.collectionVariables.set('tag', 'p'+Date.now().toString(36));",
+              "pm.collectionVariables.set('testPassword', pm.variables.replaceIn('{{$guid}}'));"
             ]
           }
         },
@@ -97,7 +106,7 @@
         "url": "{{baseUrl}}/usuarios",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Prueba origen\",\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"alias\": \"origen{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 1000,\n  \"password\": \"Demo1234\"\n}",
+          "raw": "{\n  \"nombre\": \"Prueba origen\",\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"alias\": \"origen{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 1000,\n  \"password\": \"{{testPassword}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -136,7 +145,7 @@
         "url": "{{baseUrl}}/usuarios",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"nombre\": \"Prueba destino\",\n  \"email\": \"destino{{tag}}@demo.test\",\n  \"alias\": \"destino{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 0,\n  \"password\": \"Demo1234\"\n}",
+          "raw": "{\n  \"nombre\": \"Prueba destino\",\n  \"email\": \"destino{{tag}}@demo.test\",\n  \"alias\": \"destino{{tag}}\",\n  \"rol\": \"cliente\",\n  \"saldo\": 0,\n  \"password\": \"{{testPassword}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -171,7 +180,7 @@
         "url": "{{baseUrl}}/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"password\": \"Demo1234\"\n}",
+          "raw": "{\n  \"email\": \"origen{{tag}}@demo.test\",\n  \"password\": \"{{testPassword}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1086,4 +1095,3 @@
     }
   ]
 }
-
