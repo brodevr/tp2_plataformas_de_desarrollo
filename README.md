@@ -51,7 +51,7 @@ Las credenciales de demostración son públicas. Usá esta configuración con da
 4. Como administrador, abrí Revisiones y rechazá la transferencia de Carlos. Consultá Auditoría. Volvé a entrar como Carlos y verificá la devolución del importe.
 5. En Administración también podés crear un cliente, ajustar saldo, editarlo y bloquearlo. Comprobá el bloqueo intentando ingresar con su correo.
 
-[Arquitectura y contrato HTTP](docs/TECNICA.md) · [Guía de Postman](docs/POSTMAN.md) · [Colección importable](docs/MiBanco.postman_collection.json)
+[Guía del código, archivo por archivo](docs/GUIA-DEL-CODIGO.md) · [Arquitectura y contrato HTTP](docs/TECNICA.md) · [Guía de Postman](docs/POSTMAN.md) · [Colección importable](docs/MiBanco.postman_collection.json)
 
 ## Subir la rama
 
