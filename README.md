@@ -60,7 +60,7 @@ Desde la raíz, comprobá la rama y el destino antes del push.
 ```powershell
 git status -sb
 git remote -v
-git push -u origin codex/backend-express
+git push -u origin backend-express
 ```
 
 En GitHub abrí el pull request desde esa rama hacia `main`.
